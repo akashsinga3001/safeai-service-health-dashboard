@@ -195,7 +195,7 @@ watch([from, to, selectedService], () => {
             <section class="section-block">
               <div class="section-title-row">
                 <div><div class="eyebrow">PRIORITIZE</div><h2>Needs attention</h2></div>
-                <span class="count-badge" :class="worsening.length ? 'count-alert' : ''">{{ worsening.length }} services</span>
+                <span class="count-badge" :class="worsening.length ? 'count-alert' : ''">{{ worsening.length }} {{ worsening.length === 1 ? 'service' : 'services' }}</span>
               </div>
               <div v-if="worsening.length" class="attention-grid">
                 <article v-for="item in worsening" :key="item.service" class="attention-card">

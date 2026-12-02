@@ -20,7 +20,7 @@ Start the API in one terminal:
 python -m venv .venv
 source .venv/bin/activate
 pip install -r backend/requirements.txt
-uvicorn backend.app.main:app --reload --port 8000
+uvicorn backend.app.main:app --reload --port 8001
 ```
 
 Start the frontend in another terminal:
@@ -31,7 +31,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173). Vite proxies `/api` requests to the local FastAPI server on port 8000.
+Open [http://localhost:5173](http://localhost:5173). The local API command above and the Vite proxy both use port **8001**.
 
 ## Dashboard behavior
 
@@ -48,6 +48,14 @@ The dashboard metrics are calculated as follows:
 - **p95 latency:** arithmetic mean of available daily p95 values; missing values are excluded.
 - **Cost per 1,000 requests:** sum of known costs divided by total requests, multiplied by 1,000; null costs are excluded from the cost sum.
 - **Change:** current selected period compared with the immediately preceding period of equal length. The default dashboard window is 14 days. A percentage change is unavailable if the comparison value is missing or zero.
+
+## Why these three numbers
+
+- **Error rate** shows reliability while accounting for differences in request volume.
+- **p95 latency** surfaces slow responses in the tail, which averages can hide.
+- **Cost per 1,000 requests** makes service spend easier to compare across services with different traffic levels.
+
+Together, these help an operations lead spot customer impact, performance degradation, and spend changes quickly.
 
 ## API
 
@@ -75,6 +83,8 @@ On load, the cleaner:
 5. Keeps null `p95_ms` values as null; they are excluded from latency calculations and never treated as zero.
 6. Adds a note for each missing date/service pair in the cleaned dataset’s date range. No synthetic usage rows are created.
 
+One ambiguous row stands out: the quarantined `Payments-API` record is dated October 19, the same day `web-gateway` has no record. Its `ap-south-1` region and traffic/cost profile look consistent with `web-gateway`, so it may explain that gap. That is suggestive rather than conclusive; the row remains set aside and is not attributed to either service.
+
 Each note contains `date`, `service`, `field`, `problem`, and `action`. Notes are generated when the data is loaded and returned by `/api/data-notes`.
 
 ## Tests
@@ -86,3 +96,11 @@ python -m pytest backend/tests
 ```
 
 The tests cover row validation, cleaning and notes, metrics, filtering, and the API endpoints.
+
+## What I’d change
+
+Compare each service against its own normal week-to-week variation instead of one fixed 50%/30% threshold for all services. Thirty days is too little history to estimate that reliably, which is why fixed thresholds are used here.
+
+## Where I stopped
+
+The API, dashboard, Docker setup, data-cleaning notes, search, date range, service chart, sorting, and threshold-based attention cards are implemented. The ambiguous October 19 row is visible in Data notes and is not included in service metrics. Tests and the Docker build were run: 16 backend tests pass, and `docker compose up --build` serves the page with search flagged. There are no frontend tests yet.
